@@ -100,12 +100,13 @@ export default function ExpenseList() {
                 <th>Category</th>
                 <th>Person</th>
                 <th>Paid</th>
+                <th style={{width:'50px'}}></th>
               </tr>
             </thead>
             <tbody>
               {expenses.length === 0 ? (
                 <tr>
-                  <td colSpan="7" style={{ textAlign: 'center' }}>No expenses found matching filters.</td>
+                  <td colSpan="8" style={{ textAlign: 'center' }}>No expenses found matching filters.</td>
                 </tr>
               ) : (
                 expenses.map(exp => (
@@ -123,12 +124,25 @@ export default function ExpenseList() {
                       {!exp.category ? (
                         <span className="badge badge-warning">Unflagged</span>
                       ) : (
-                        exp.category
+                        exp.category === 'house_improvement' ? '🏠 House' : '✈️ Travel'
                       )}
                     </td>
                     <td>{exp.person}</td>
                     <td>
                       <input type="checkbox" checked={!!exp.is_reimbursed} readOnly onClick={e => e.stopPropagation()} />
+                    </td>
+                    <td onClick={e => e.stopPropagation()}>
+                      <button
+                        className="btn btn-danger"
+                        style={{ padding: '0.15rem 0.5rem', fontSize: '0.75rem', minWidth: 'auto' }}
+                        onClick={async () => {
+                          if (!confirm(`Delete "${exp.vendor_name || exp.description || 'this expense'}" ($${Number(exp.amount).toFixed(2)})?`)) return;
+                          try {
+                            const r = await fetch(`${API}/api/expenses/${exp.id}`, { method: 'DELETE' });
+                            if (r.ok) fetchExpenses();
+                          } catch (err) { console.error(err); }
+                        }}
+                      >✕</button>
                     </td>
                   </tr>
                 ))
@@ -145,6 +159,7 @@ export default function ExpenseList() {
                     {paidCount} Paid <br/>
                     {unpaidCount} Unpaid
                   </td>
+                  <td></td>
                 </tr>
               </tfoot>
             )}

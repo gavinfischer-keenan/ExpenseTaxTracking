@@ -189,4 +189,71 @@ describe('Expense Tracker API', () => {
       expect(r.status).toBe(404);
     });
   });
+
+  describe('CSV Preview & Select Import', () => {
+    test('POST /api/import/csv/selected imports only provided rows', async () => {
+      const rows = [
+        { date: '2026-07-01', amount: 100.00, vendor_name: 'CSV Test Vendor', description: 'CSV import test 1' },
+        { date: '2026-07-02', amount: 55.25, vendor_name: 'CSV Test Vendor 2', description: 'CSV import test 2' },
+      ];
+      const r = await fetch(`${API}/api/import/csv/selected`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rows, person: 'Gavin', category: 'house_improvement' }),
+      });
+      expect(r.ok).toBe(true);
+      const d = await r.json();
+      expect(d.imported).toBe(2);
+      expect(d.skipped).toBe(0);
+    });
+
+    test('POST /api/import/csv/selected skips rows missing date', async () => {
+      const rows = [
+        { date: null, amount: 50.00, vendor_name: 'Bad Row' },
+        { date: '2026-07-03', amount: 10.00, vendor_name: 'Good Row' },
+      ];
+      const r = await fetch(`${API}/api/import/csv/selected`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rows, person: 'Trish' }),
+      });
+      expect(r.ok).toBe(true);
+      const d = await r.json();
+      expect(d.imported).toBe(1);
+      expect(d.skipped).toBe(1);
+    });
+
+    test('POST /api/import/csv/selected rejects invalid person', async () => {
+      const r = await fetch(`${API}/api/import/csv/selected`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rows: [{ date: '2026-01-01', amount: 10 }], person: 'Nobody' }),
+      });
+      expect(r.status).toBe(400);
+    });
+
+    test('POST /api/import/csv/selected rejects missing rows', async () => {
+      const r = await fetch(`${API}/api/import/csv/selected`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ person: 'Gavin' }),
+      });
+      expect(r.status).toBe(400);
+    });
+
+    // Cleanup: remove test CSV imports
+    test('cleanup CSV test data', async () => {
+      const r = await fetch(`${API}/api/expenses?vendor_name=CSV Test`);
+      const d = await r.json();
+      for (const exp of d.expenses) {
+        await fetch(`${API}/api/expenses/${exp.id}`, { method: 'DELETE' });
+      }
+      // Also clean "Good Row"
+      const r2 = await fetch(`${API}/api/expenses?vendor_name=Good Row`);
+      const d2 = await r2.json();
+      for (const exp of d2.expenses) {
+        await fetch(`${API}/api/expenses/${exp.id}`, { method: 'DELETE' });
+      }
+    });
+  });
 });

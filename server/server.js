@@ -164,7 +164,89 @@ app.delete('/api/expenses/:id', async (req, res) => {
 
 // ── Bulk Import ──────────────────────────────────────────────────────────────
 
-// POST /api/import/csv — upload CSV file
+// Helper: normalize CSV column names to our schema
+function normalizeRow(row) {
+  return {
+    date: row.date || row.Date || row.DATE || row.transaction_date || row['Transaction Date'] || row['Post Date'] || null,
+    amount: parseFloat(row.amount || row.Amount || row.AMOUNT || row.total || row.Total || row.Debit || row.debit || 0),
+    vendor_name: row.vendor_name || row.vendor || row.Vendor || row.merchant || row.Merchant || row.Description || row.description || null,
+    description: row.description || row.Description || row.memo || row.Memo || row.Notes || row.notes || null,
+    tax_amount: parseFloat(row.tax_amount || row.tax || row.Tax || 0) || null,
+    total_with_tax: parseFloat(row.total_with_tax || row.total || row.Total || 0) || null,
+    payment_type: row.payment_type || row['Payment Type'] || row.Card || row.card || null,
+    location: row.location || row.Location || null,
+    part_number: row.part_number || null,
+    sku: row.sku || row.SKU || null,
+    num_items: parseInt(row.num_items || row.quantity || row.Quantity) || null,
+  };
+}
+
+// POST /api/import/csv/preview — parse CSV, return rows for user selection
+app.post('/api/import/csv/preview', upload.single('file'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+    const content = readFileSync(req.file.path, 'utf-8');
+    const records = parse(content, { columns: true, skip_empty_lines: true, trim: true });
+
+    const columns = records.length > 0 ? Object.keys(records[0]) : [];
+    const rows = records.map((row, idx) => ({
+      _idx: idx,
+      _raw: row,
+      ...normalizeRow(row),
+    }));
+
+    res.json({ columns, rows, total: rows.length });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// POST /api/import/csv/selected — import only user-selected rows (JSON body)
+app.post('/api/import/csv/selected', express.json({ limit: '10mb' }), async (req, res) => {
+  try {
+    const { rows, person, category } = req.body;
+    if (!rows || !Array.isArray(rows)) return res.status(400).json({ error: 'rows array required' });
+    if (!person || !PERSONS.includes(person)) return res.status(400).json({ error: 'Valid person required' });
+
+    let imported = 0, skipped = 0;
+    const errors = [];
+
+    for (const row of rows) {
+      try {
+        if (!row.date || isNaN(parseFloat(row.amount))) {
+          skipped++;
+          errors.push(`Skipped: missing date or amount`);
+          continue;
+        }
+        await pool.query(`
+          INSERT INTO expenses (date, amount, vendor_name, description, tax_amount,
+            total_with_tax, num_items, payment_type, location, part_number, sku,
+            person, category, import_source)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'csv')`,
+          [row.date, parseFloat(row.amount), row.vendor_name || null, row.description || null,
+           row.tax_amount || null, row.total_with_tax || null, row.num_items || null,
+           row.payment_type || null, row.location || null, row.part_number || null,
+           row.sku || null, person, category || null]
+        );
+        imported++;
+      } catch (err) {
+        skipped++;
+        errors.push(err.message);
+      }
+    }
+
+    await pool.query(
+      `INSERT INTO import_logs (source, filename, rows_imported, rows_skipped, errors) VALUES ('csv_selected', $1, $2, $3, $4)`,
+      ['selected_import', imported, skipped, JSON.stringify(errors.slice(0, 20))]
+    );
+
+    res.json({ imported, skipped, errors: errors.slice(0, 10) });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// POST /api/import/csv — upload CSV file (legacy: imports all rows)
 app.post('/api/import/csv', upload.single('file'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
