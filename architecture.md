@@ -89,11 +89,14 @@ Audit trail for file imports.
 | `/api/expenses/:id` | DELETE | Delete expense |
 | `/api/expenses/summary` | GET | Aggregated stats: by-person, by-category, totals, unflagged count |
 | `/api/expenses/list-report` | GET | Filtered list + footer totals (total_amount, paid_count, unpaid_count) |
-| `/api/import/csv` | POST | Upload & import CSV file |
+| `/api/import/csv` | POST | Upload & import CSV file (legacy, imports all rows) |
+| `/api/import/csv/preview` | POST | Parse CSV file, return normalized rows for user selection |
+| `/api/import/csv/selected` | POST | Import only user-selected rows from preview (JSON body) |
 | `/api/import/json` | POST | Upload & import JSON file |
 | `/api/import/receipt` | POST | Upload receipt image (OCR placeholder) |
 | `/api/reimbursements` | GET | List all reimbursements |
 | `/api/reimbursements` | POST | Record a reimbursement |
+| `/api/reimbursements/:id` | DELETE | Delete a reimbursement (removed from all totals) |
 
 ## Frontend Architecture
 
@@ -133,6 +136,6 @@ The UI shows an "Add Import Means" placeholder. Automated parsers will be develo
 5. **Reimbursements**: require entered_by, reimbursed_to, and amount
 
 ## Testing
-- **18 API integration tests** via Vitest
+- **24 API integration tests** via Vitest
 - Run: `cd /opt/expense-tracker/server && API_BASE=http://localhost:3001 npx vitest run`
-- Tests cover: CRUD, validation, filtering, summary aggregation, unflagged exclusion, reimbursements
+- Tests cover: CRUD, validation, filtering, summary aggregation, unflagged exclusion, reimbursements, CSV selective import, reimbursement delete
