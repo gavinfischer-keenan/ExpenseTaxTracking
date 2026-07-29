@@ -386,6 +386,17 @@ app.post('/api/reimbursements', async (req, res) => {
   }
 });
 
+// DELETE /api/reimbursements/:id
+app.delete('/api/reimbursements/:id', async (req, res) => {
+  try {
+    const { rowCount } = await pool.query('DELETE FROM reimbursements WHERE id = $1', [req.params.id]);
+    if (!rowCount) return res.status(404).json({ error: 'Not found' });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ── Summary / Reports ────────────────────────────────────────────────────────
 
 app.get('/api/expenses/summary', async (_req, res) => {

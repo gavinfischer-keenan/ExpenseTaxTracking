@@ -256,4 +256,25 @@ describe('Expense Tracker API', () => {
       }
     });
   });
+
+  describe('DELETE /api/reimbursements/:id', () => {
+    test('creates and deletes a reimbursement', async () => {
+      // Create one
+      const cr = await fetch(`${API}/api/reimbursements`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entered_by: 'Jamie', reimbursed_to: 'Chris', amount: 15.00 }),
+      });
+      expect(cr.status).toBe(201);
+      const created = await cr.json();
+
+      // Delete it
+      const dr = await fetch(`${API}/api/reimbursements/${created.id}`, { method: 'DELETE' });
+      expect(dr.ok).toBe(true);
+
+      // Verify gone
+      const dr2 = await fetch(`${API}/api/reimbursements/${created.id}`, { method: 'DELETE' });
+      expect(dr2.status).toBe(404);
+    });
+  });
 });

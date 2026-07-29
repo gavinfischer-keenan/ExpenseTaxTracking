@@ -119,18 +119,34 @@ export default function Reimbursements() {
                     <th>From</th>
                     <th>To</th>
                     <th>Amount</th>
+                    <th>Notes</th>
+                    <th style={{width:'50px'}}></th>
                   </tr>
                 </thead>
                 <tbody>
                   {reimbursements.length === 0 ? (
-                    <tr><td colSpan="4" style={{ textAlign: 'center' }}>No reimbursements recorded.</td></tr>
+                    <tr><td colSpan="6" style={{ textAlign: 'center' }}>No reimbursements recorded.</td></tr>
                   ) : (
                     reimbursements.map(r => (
                       <tr key={r.id}>
-                        <td>{r.date ? r.date.split('T')[0] : ''}</td>
+                        <td>{r.created_at ? r.created_at.split('T')[0] : ''}</td>
                         <td>{r.entered_by}</td>
                         <td>{r.reimbursed_to}</td>
-                        <td style={{ color: 'var(--secondary-green)' }}>${Number(r.amount).toFixed(2)}</td>
+                        <td style={{ color: '#81c784' }}>${Number(r.amount).toFixed(2)}</td>
+                        <td style={{ color: '#888', fontSize: '0.85rem' }}>{r.notes || ''}</td>
+                        <td>
+                          <button
+                            className="btn btn-danger"
+                            style={{ padding: '0.15rem 0.5rem', fontSize: '0.75rem', minWidth: 'auto' }}
+                            onClick={async () => {
+                              if (!confirm(`Delete reimbursement of $${Number(r.amount).toFixed(2)} from ${r.entered_by} to ${r.reimbursed_to}?`)) return;
+                              try {
+                                const res = await fetch(`${API}/api/reimbursements/${r.id}`, { method: 'DELETE' });
+                                if (res.ok) fetchReimbursements();
+                              } catch (err) { console.error(err); }
+                            }}
+                          >✕</button>
+                        </td>
                       </tr>
                     ))
                   )}
