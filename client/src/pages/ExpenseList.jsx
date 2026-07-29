@@ -17,13 +17,13 @@ export default function ExpenseList() {
     const query = new URLSearchParams();
     if (filters.category) query.append('category', filters.category);
     if (filters.person) query.append('person', filters.person);
-    if (filters.is_reimbursed !== 'All') query.append('is_reimbursed', filters.is_reimbursed);
+    if (filters.is_reimbursed !== 'All') query.append('is_reimbursed', filters.is_reimbursed === 'true' ? 'true' : 'false');
     if (filters.vendor_name) query.append('vendor_name', filters.vendor_name);
 
     fetch(`${API}/api/expenses/list-report?${query.toString()}`)
       .then(res => res.json())
       .then(data => {
-        setExpenses(Array.isArray(data) ? data : []);
+        setExpenses(data.expenses || []);
         setLoading(false);
       })
       .catch(err => {
@@ -57,9 +57,8 @@ export default function ExpenseList() {
             <label>Category</label>
             <select name="category" value={filters.category} onChange={handleFilterChange}>
               <option value="">All Categories</option>
-              <option value="House Improvement">House Improvement</option>
-              <option value="Travel Reimbursable">Travel Reimbursable</option>
-              <option value="Unflagged">Unflagged Only</option>
+              <option value="house_improvement">House Improvement</option>
+              <option value="travel_reimbursable">Travel Reimbursable</option>
             </select>
           </div>
           <div className="form-group" style={{ marginBottom: 0 }}>
@@ -76,8 +75,8 @@ export default function ExpenseList() {
             <label>Paid Status</label>
             <select name="is_reimbursed" value={filters.is_reimbursed} onChange={handleFilterChange}>
               <option value="All">All</option>
-              <option value="Yes">Paid</option>
-              <option value="No">Unpaid</option>
+              <option value="true">Paid</option>
+              <option value="false">Unpaid</option>
             </select>
           </div>
           <div className="form-group" style={{ marginBottom: 0 }}>
