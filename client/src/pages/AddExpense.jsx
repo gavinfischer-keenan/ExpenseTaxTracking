@@ -128,8 +128,8 @@ export default function AddExpense() {
             <label>Category (leave blank for unflagged)</label>
             <select name="category" value={formData.category} onChange={handleChange}>
               <option value="">-- Unflagged / Unknown --</option>
-              <option value="House Improvement">House Improvement</option>
-              <option value="Travel Reimbursable">Travel Reimbursable</option>
+              <option value="house_improvement">House Improvement</option>
+              <option value="travel_reimbursable">Travel Reimbursable</option>
             </select>
           </div>
         </div>
