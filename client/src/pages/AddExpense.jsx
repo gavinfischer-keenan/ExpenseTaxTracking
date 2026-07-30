@@ -174,7 +174,12 @@ export default function AddExpense() {
         <div className="grid-2">
           <div className="form-group">
             <label>Payment Type</label>
-            <input type="text" name="payment_type" placeholder="e.g., Credit Card, Cash" value={formData.payment_type} onChange={handleChange} />
+            <select name="payment_type" value={formData.payment_type} onChange={handleChange}>
+              <option value="">-- Select --</option>
+              <option value="cash">Cash</option>
+              <option value="credit_card">Credit Card</option>
+              <option value="other">Other - Read Notes</option>
+            </select>
           </div>
           <div className="form-group">
             <label>Location</label>
